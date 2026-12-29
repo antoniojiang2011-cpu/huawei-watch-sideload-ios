@@ -723,10 +723,29 @@ final class HuaweiSession {
     // MARK: - Commands after pairing
 
     func batteryLevel() async throws -> Int {
-        let response = try await request(0x01, 0x08, HuaweiTLV().with(0x01), label: L("Battery level", "Pil seviyesi"))
-        guard let level = response.tlv?.int(0x01) else { throw HuaweiAuthError.unexpected("battery 0x01") }
-        return level
+    let response = try await request(
+        0x01, 0x08,
+        HuaweiTLV().with(0x01),
+        label: L("Battery level", "Pil seviyesi")
+    )
+
+    guard let tlv = response.tlv,
+          let level = tlv.int(0x01) else {
+        throw HuaweiAuthError.unexpected("battery 0x01")
     }
+
+    log(.info, "SagaLab - Main battery: \(level)%")
+
+    if let levels = tlv.value(0x02) {
+        log(.info, "SagaLab - Batteries: \(levels)")
+    }
+
+    if let states = tlv.value(0x03) {
+        log(.info, "SagaLab - Charging states: \(states)")
+    }
+
+    return level
+}
 
     func productInfo() async throws -> [WatchInfoLine] {
         let response = try await request(0x01, ProductInfo.commandId, ProductInfo.request(), label: L("Watch info", "Saat bilgisi"))
