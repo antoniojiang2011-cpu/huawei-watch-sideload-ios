@@ -1256,6 +1256,27 @@ final class WatchLink: NSObject, ObservableObject {
         }
 
         let services = try await session.supportedServices()
+
+if services.contains(0x09) {
+    do {
+        let ids = (1...0x14).map { UInt8($0) }
+
+        let supported = try await session.supportedCommands([
+            (service: 0x09, commands: ids)
+        ])
+
+        if let commands = supported[0x09] {
+            append(.info, "SagaLab - OTA supported commands: " +
+                commands.map {
+                    String(format: "%02X", $0)
+                }.joined(separator: " "))
+        } else {
+            append(.info, "SagaLab - No OTA command list returned")
+        }
+    } catch {
+        append(.error, "SagaLab - OTA inquiry failed: \(error)")
+    }
+}
         append(.info, L("Services supported by the watch: ", "Saatin desteklediği servisler: ") + services.map { String(format: "%02X", $0) }.joined(separator: " "))
         func report(_ id: UInt8, _ name: String) {
             let has = services.contains(id)
