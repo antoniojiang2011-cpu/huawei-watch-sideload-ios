@@ -1257,6 +1257,43 @@ final class WatchLink: NSObject, ObservableObject {
 
         let services = try await session.supportedServices()
 
+        do {
+    let checks = try await session.supportedCommands([
+        (0x01, [0x37]),
+        (0x09, [0x15])
+    ])
+
+    if checks[0x01]?.contains(0x37) == true {
+        let caps = try await session.expandCapabilities()
+
+        append(.info, "SagaLab - Capabilities: \(caps.hexCompact)")
+
+        if caps.count > 18 {
+            let signature = (caps[18] & 0x01) != 0
+            append(.info, "SagaLab - OTA signature capability: \(signature)")
+        } else {
+            append(.info, "SagaLab - Signature capability: unavailable")
+        }
+    }
+
+    append(.info, "SagaLab - Changelog query supported: \(checks[0x09]?.contains(0x15) == true)")
+
+    let reply = try await session.rawRequest(
+        0x01,
+        0x07,
+        HuaweiTLV().with(0x27),
+        label: "OTA signature information"
+    )
+
+    if let length = reply?.int(0x27) {
+        append(.info, "SagaLab - OTA signature length: \(length)")
+    } else {
+        append(.info, "SagaLab - OTA signature length: unavailable")
+    }
+} catch {
+    append(.error, "SagaLab - OTA diagnostics: \(error)")
+}
+
 if services.contains(0x09) {
     do {
         let ids = (1...0x14).map { UInt8($0) }
